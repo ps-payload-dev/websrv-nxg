@@ -156,6 +156,9 @@ fakeapp_create_if_missing(void) {
   return 0;
 }
 
+/* Scan the kern.proc sysctl blob for a thread named NAME, skipping this
+ * process. The 72 and 447 offsets are the hardcoded positions of ki_pid and
+ * ki_tdname inside each variable-sized kinfo_proc record (ki_structsize). */
 static pid_t
 find_pid(const char *name) {
   int mib[4] = { 1, 14, 8, 0 };
@@ -209,6 +212,9 @@ bigapp_launch_thread(void *arg) {
   return 0;
 }
 
+/* Start the fake big app from a helper thread and catch its pid with
+ * kqueue: watching SceSysCore.elf for FORK/EXEC with NOTE_TRACK reports
+ * the child early. Then ptrace-attach, follow exec, stop at the new image. */
 static pid_t
 bigapp_launch(char **argv) {
   struct kevent evt = { 0 };
@@ -278,6 +284,8 @@ bigapp_launch(char **argv) {
   return child;
 }
 
+/* Overwrite the argv[0] pointer of the target: map a scratch page in it with
+ * ptrace, copy the string in, and point the argv slot at that page. */
 static int
 bigapp_set_argv0(pid_t pid, const char *argv0) {
   intptr_t pos = pt_getargv(pid);
@@ -305,6 +313,9 @@ bigapp_set_argv0(pid_t pid, const char *argv0) {
   return 0;
 }
 
+/* Let the target finish library relocation, stopping it with an int3 patched
+ * at a fixed offset (+58) from the main module entry, then restore the byte.
+ * Only after that are argv, creds, env, cwd and stdio set and the ELF run. */
 static pid_t
 bigapp_replace(pid_t pid, uint8_t *elf, const char *progname, int stdio,
                const char *cwd, char **envp) {

@@ -192,6 +192,9 @@ sync_file(const char *path, const uint8_t *data, size_t size) {
   return put_file(path, data, size);
 }
 
+/* Idempotent install of the FAKE00000 launcher app: remount /system_ex rw,
+ * uninstall a stale entry when param.sfo differs, sync the files, register
+ * via AppInstUtil, and rewrite /system_ex param.sfo after registration. */
 static int
 install_launcher(void) {
   struct stat st;
@@ -264,6 +267,9 @@ install_launcher(void) {
                   launcher_param_size);
 }
 
+/* Constructor: kill any previous websrv.elf (found by its thread name), then
+ * raise the ucred authid (0x3801000000000013) before installing the launcher
+ * and announcing the HTTP address. */
 __attribute__((constructor)) static void
 sys_init(void) {
   pid_t pid;

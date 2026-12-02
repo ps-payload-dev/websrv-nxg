@@ -82,6 +82,9 @@ int sceSystemServiceKillApp(int app_id, int how, int reason, int core_dump);
 int sceSystemServiceLaunchApp(const char *title_id, char **argv,
                               app_launch_ctx_t *ctx);
 
+/* Resolve sceAppInstUtilAppInstallTitleDir at runtime by NID from
+ * libSceAppInstUtil.sprx and use it for TITLE_ID; if it cannot be resolved,
+ * fall back to the install-all call. */
 static int
 install_app(const char *title_id, const char *dir) {
   int (*sceAppInstUtilAppInstallTitleDir)(const char *, const char *, void *)
@@ -118,6 +121,8 @@ install_file(const char *path, const uint8_t *data, size_t size) {
   return 0;
 }
 
+/* Skip if FAKE00000 already exists in appmeta or app; otherwise write
+ * param.json and icon0.png under /user/app and register it. */
 static int
 install_launcher(void) {
   struct stat st;
@@ -150,6 +155,9 @@ install_launcher(void) {
   return install_app("FAKE00000", "/user/app/");
 }
 
+/* Constructor: kill any previous websrv.elf (found by its thread name), then
+ * raise the ucred authid (0x4801000000000013) before installing the launcher
+ * and announcing the HTTP address. */
 __attribute__((constructor)) static void
 sys_init(void) {
   pid_t pid;

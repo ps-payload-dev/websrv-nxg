@@ -40,10 +40,9 @@ same_device_path(const char *path, char *buf, size_t size) {
   return path;
 }
 
-/*
- * Copy the package to the device of /user/app, e.g., from a USB drive, and
- * return the path of the copy.
- */
+/* Fallback for an EXDEV install failure: copy the PKG in 1 MiB chunks to
+ * /user/data so source and target share a device. Returns 0 on failure or
+ * if the source already is the temp file; the caller unlinks the copy. */
 static const char *
 copy_to_same_device(const char *path, char *buf, size_t size) {
   const char *tmp = "/user/data/pkg_install_tmp.pkg";

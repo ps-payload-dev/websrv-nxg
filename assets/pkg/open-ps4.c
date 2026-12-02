@@ -36,6 +36,9 @@ int sceKernelLoadStartModule(const char *path, unsigned long args,
                              int *res);
 int sceKernelDlsym(int handle, const char *symbol, void **addr);
 
+/* Open URI through libSceShellUIUtil, resolved at runtime with dlsym since
+ * it is not linked. Returns -1 if the module or symbols are missing so the
+ * caller can fall back to the web-browser launch API. */
 static int
 launch_by_shellui(const char *uri) {
   int (*initialize)(void) = 0;

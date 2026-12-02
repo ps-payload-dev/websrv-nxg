@@ -124,9 +124,9 @@ normalize_path(char *path) {
   }
 }
 
-/*
- * Read the contents of a directory, and render it as JSON.
- */
+/* Streaming directory listing as a state machine (head, entries, tail).
+ * Each call emits one record, returning 0 to skip an entry or when under
+ * 512 bytes are free. A dir on another device is marked 'm' (mount point). */
 static ssize_t
 dir_read_json(void *cls, uint64_t pos, char *buf, size_t max) {
   dir_read_sm_t *sm = (dir_read_sm_t *)cls;
@@ -181,9 +181,9 @@ dir_read_json(void *cls, uint64_t pos, char *buf, size_t max) {
   }
 }
 
-/*
- * Read the contents of a directory, and render it as HTML.
- */
+/* HTML twin of dir_read_json: same head/entries/tail state machine, one
+ * <li> link per call, returning 0 to skip an entry or when under 512 bytes
+ * remain. */
 static ssize_t
 dir_read_html(void *cls, uint64_t pos, char *buf, size_t max) {
   dir_read_sm_t *sm = (dir_read_sm_t *)cls;
@@ -328,6 +328,9 @@ file_close(void *cls) {
   free(sm);
 }
 
+/* Parse a single-range Range header. Returns 0 for a valid range (start/end
+ * clamped to size), 1 if unsatisfiable, -1 if malformed or multi-range, in
+ * which case the caller serves the whole file. Handles suffix ranges (-N). */
 static int
 parse_range(const char *range, uint64_t size, uint64_t *start, uint64_t *end) {
   char *p;
@@ -370,9 +373,9 @@ parse_range(const char *range, uint64_t size, uint64_t *start, uint64_t *end) {
   return (*start > *end);
 }
 
-/*
- * Respond to a file request.
- */
+/* Serve a file as a seek-per-read stream so Range requests work: a valid
+ * range gives 206 with Content-Range, an unsatisfiable one gives 416, and an
+ * unparseable one falls back to the full file. */
 static enum MHD_Result
 file_request(struct MHD_Connection *conn, const char *path) {
   unsigned int status = MHD_HTTP_OK;

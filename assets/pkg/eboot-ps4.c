@@ -31,6 +31,9 @@ along with this program; see the file COPYING. If not, see
 
 #define LOADER_PORT 9021
 
+/* Raw FreeBSD amd64 syscall without libc: args go in rdi/rsi/rdx/r10/
+ * r8/r9, and the kernel reports failure via the carry flag (not -1), so
+ * capture CF and return the negated error code when it is set. */
 long
 __syscall(long n, ...) {
   long a1 = 0, a2 = 0, a3 = 0, a4 = 0, a5 = 0, a6 = 0;

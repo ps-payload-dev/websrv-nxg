@@ -15,6 +15,9 @@ You should have received a copy of the GNU General Public License
 along with this program; see the file COPYING. If not, see
 <http://www.gnu.org/licenses/>.  */
 
+#include <errno.h>
+#include <fcntl.h>
+#include <time.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -38,11 +41,9 @@ along with this program; see the file COPYING. If not, see
 #include "log.h"
 
 #ifdef __ORBIS__
-/*
- * On PS4, all connections are served from a single thread, so a blocking
- * read on the pipe of a payload that is not writing anything would freeze
- * the
- */
+/* Orbis stand-in for MHD_create_response_from_pipe: poll the pipe for 3 s and
+ * end the stream on timeout, EOF or error so an idle payload cannot hold the
+ * connection thread forever. */
 static ssize_t
 pipe_stream_read(void *cls, uint64_t pos, char *buf, size_t max) {
   struct pollfd pfd;
@@ -112,6 +113,9 @@ post_data_val(post_data_t *data, const char *key) {
   return data ? (const char *)data->val : 0;
 }
 
+/* Accumulate POST fields across callbacks: MHD delivers each value in chunks
+ * at offset OFF, so grow one NUL-terminated buffer per key and track its
+ * length. Binary uploads (ELFs) must use len, never strlen. */
 static enum MHD_Result
 post_iterator(void *cls, enum MHD_ValueKind kind, const char *key,
               const char *filename, const char *mime, const char *encoding,
@@ -192,9 +196,6 @@ launch_request(struct MHD_Connection *conn) {
   return ret;
 }
 
-/*
- * Respond to a homebrew loading request.
- */
 static enum MHD_Result
 hbldr_request(struct MHD_Connection *conn) {
   int (*sys_launch)(const char *, const char *, const char *, const char *)
@@ -319,6 +320,9 @@ elfldr_request(struct MHD_Connection *conn, post_data_t *data) {
   return ret;
 }
 
+/* Two-phase MHD handler: the first call per connection only allocates the
+ * POST state. GETs are routed at once; POST data is fed to the post processor
+ * until upload_data_size is 0, and only then is the request dispatched. */
 static enum MHD_Result
 websrv_on_request(void *cls, struct MHD_Connection *conn, const char *url,
                   const char *method, const char *version,
@@ -408,6 +412,31 @@ websrv_on_completed(void *cls, struct MHD_Connection *connection,
   free(req);
 }
 
+/* Detect a suspend/resume by tracking the offset between wall-clock time and
+ * CLOCK_MONOTONIC; a change of more than 5 s between calls means time passed
+ * that the monotonic clock did not account for. */
+static int
+resumed_from_suspend(void) {
+  static time_t last_offset;
+  static int known;
+  struct timespec mono;
+  time_t offset;
+  int resumed;
+
+  if(clock_gettime(CLOCK_MONOTONIC, &mono)) {
+    return 0;
+  }
+  offset = time(0) - mono.tv_sec;
+  resumed = known && offset - last_offset > 5;
+  last_offset = offset;
+  known = 1;
+
+  return resumed;
+}
+
+/* Own the listening socket and hand accepted fds to MHD (NO_LISTEN_SOCKET) so
+ * the listener can be rebuilt. Returns on resume from suspend, poll error, or
+ * five spurious accept failures in a row; the caller then calls it again. */
 int
 websrv_listen(unsigned short port) {
   struct sockaddr_in server_addr;
@@ -466,13 +495,42 @@ websrv_listen(unsigned short port) {
     return -1;
   }
 
+  fcntl(srvfd, F_SETFL, fcntl(srvfd, F_GETFL, 0) | O_NONBLOCK);
+
+  int stale = 0;
+
   while(1) {
+    struct pollfd pfd = { .fd = srvfd, .events = POLLIN };
+    int ready = poll(&pfd, 1, 1000);
+
+    if(!ready) {
+      stale = 0;
+    }
+    if(resumed_from_suspend()) {
+      LOG_PUTS("the system resumed, opening a new listener");
+      break;
+    }
+    if(ready > 0 && (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))) {
+      LOG_PUTS("the listener was lost, opening a new one");
+      break;
+    }
+
     addr_len = sizeof(client_addr);
     if((connfd = accept(srvfd, (struct sockaddr *)&client_addr, &addr_len))
        < 0) {
+      if(errno == EINTR || errno == ECONNABORTED || errno == EAGAIN
+         || errno == EWOULDBLOCK) {
+        if(ready != 0 && ++stale >= 5) {
+          LOG_PUTS("the listener went stale, opening a new one");
+          break;
+        }
+        continue;
+      }
       LOG_PERROR("accept");
       break;
     }
+    stale = 0;
+    fcntl(connfd, F_SETFL, fcntl(connfd, F_GETFL, 0) & ~O_NONBLOCK);
 
     if(MHD_add_connection(httpd, connfd, (struct sockaddr *)&client_addr,
                           addr_len)

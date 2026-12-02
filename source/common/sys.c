@@ -147,6 +147,9 @@ args_free(char **argv) {
 }
 
 #ifdef SYS_CONSOLE
+/* Scan the kern.proc sysctl blob for a thread named NAME, skipping this
+ * process. The 72 and 447 offsets are the hardcoded positions of ki_pid and
+ * ki_tdname inside each variable-sized kinfo_proc record (ki_structsize). */
 pid_t
 sys_find_pid(const char *name) {
   int mib[4] = { 1, 14, 8, 0 };
@@ -352,6 +355,8 @@ sys_launch_payload(const char *cwd, uint8_t *elf, size_t elf_size,
 }
 
 #ifdef SYS_CONSOLE
+/* Kill the running big app first so the new title can take over, then launch
+ * it for the foreground user with the space-split, backslash-decoded args. */
 int
 sys_launch_title(const char *title_id, const char *args) {
   app_launch_ctx_t ctx = { 0 };
@@ -390,6 +395,9 @@ sys_launch_title(const char *title_id, const char *args) {
   return err;
 }
 
+/* Pick the address to announce: skip loopback and 0.x addresses, prefer a
+ * wlan* or eth* interface, else take the first usable one. Falls back to
+ * 127.0.0.1 if nothing qualifies. */
 int
 sys_notify_address(const char *prefix, int port) {
   char ip[INET_ADDRSTRLEN] = "127.0.0.1";

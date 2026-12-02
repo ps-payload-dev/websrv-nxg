@@ -80,9 +80,9 @@ mdns_stop_cb(void *ctx) {
   return stop;
 }
 
-/*
- * Callback function used my libmicrodns when services are discovered.
- */
+/* Merge the PTR, SRV and A records of one answer into a single service
+ * entry keyed by domain; ignore answers missing any of them. Expired entries
+ * are purged first and the TTL comes from the A record. */
 static void
 mdns_discovery_cb(void *stc, int status, const struct rr_entry *entries) {
   const char *domain = 0;

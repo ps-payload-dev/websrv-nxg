@@ -97,9 +97,9 @@ smb_request_file_close_cb(void *ctx) {
   free(args);
 }
 
-/*
- * Callback function used to transmit smb dir data to a http request.
- */
+/* Stream a JSON array of directory entries as a state machine: 0 emits the
+ * opening bracket and '.', 1 walks entries, 2 closes, 3 ends. Entries that
+ * cannot be stat'ed are skipped by returning 0. */
 static ssize_t
 smb_request_dir_read_cb(void *ctx, uint64_t pos, char *buf, size_t max) {
   smb_request_dir_args_t *args = (smb_request_dir_args_t *)ctx;
@@ -299,9 +299,9 @@ smb_create_dir_response(struct smb2_context *smb2, struct smb2dir *dir,
   return resp;
 }
 
-/*
- * Create a response for a file request.
- */
+/* Build a streamed file response, honouring a single 'bytes=a-b' range:
+ * clamp the end, reset an inverted start, seek to start up front, and emit
+ * Content-Range and Content-Length only when a range was requested. */
 static struct MHD_Response *
 smb_create_file_response(struct smb2_context *smb2, struct smb2fh *file,
                          const char *path, const char *range, size_t size) {
@@ -357,9 +357,9 @@ smb_create_file_response(struct smb2_context *smb2, struct smb2fh *file,
   return resp;
 }
 
-/*
- * Respond to a http request of a remote smb path.
- */
+/* Connect, stat the path, and answer with a dir or file stream. If the
+ * connect fails with an empty password, retry once with a NULL password
+ * (guest/anonymous login). Context ownership passes to the response. */
 static enum MHD_Result
 smb_request_path(struct MHD_Connection *conn, const char *user,
                  const char *pass, const char *uri) {
@@ -511,9 +511,9 @@ smb_request_shares_cb(struct smb2_context *smb2, int status, void *data,
   args->finished = 1;
 }
 
-/*
- * Respond to a http request of a remote smb shares listing.
- */
+/* List shares over IPC$ using the async srvsvc enum, driving the SMB2 socket
+ * with poll until the callback finishes. An empty password is retried as
+ * NULL unless the error is STATUS_LOGON_FAILURE (0xc000006d). */
 static enum MHD_Result
 smb_request_shares(struct MHD_Connection *conn, const char *user,
                    const char *pass, const char *uri) {
