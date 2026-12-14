@@ -126,7 +126,7 @@ websrv uses [xterm.js][xterm.js] in its web interface, which is licensed under
 the MIT license. Unless otherwise explicitly specified inside individual files,
 the rest of the source code included with websrv is licensed under the GPLv3+.
 
-[sdk]: https://github.com/ps-payload-dev/sdk
+[sdk]: https://github.com/ps-payload-dev/sdk-nxg
 [elfldr]: https://github.com/ps-payload-dev/elfldr-nxg
 [ptrace]: https://github.com/ps-payload-dev/lib-ptrace
 [pacbrew]: https://github.com/ps5-payload-dev/pacbrew-repo
