@@ -3,4 +3,4 @@
 *.a
 build/
 deps/
-websrv-linux.elf
+websrv_nxg-linux.elf

@@ -8,7 +8,7 @@ $(error PS4_PAYLOAD_SDK is undefined)
 endif
 include $(PS4_PAYLOAD_SDK)/toolchain/orbis.mk
 
-BIN := build/ps4/websrv-ps4.elf
+BIN := build/ps4/websrv_nxg-ps4.elf
 DEPLOY := $(PS4_DEPLOY)
 HOST := $(PS4_HOST)
 PORT := $(PS4_PORT)

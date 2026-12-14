@@ -7,7 +7,7 @@ $(error PS5_PAYLOAD_SDK is undefined)
 endif
 include $(PS5_PAYLOAD_SDK)/toolchain/prospero.mk
 
-BIN := build/ps5/websrv-ps5.elf
+BIN := build/ps5/websrv_nxg-ps5.elf
 DEPLOY := $(PS5_DEPLOY)
 HOST := $(PS5_HOST)
 PORT := $(PS5_PORT)

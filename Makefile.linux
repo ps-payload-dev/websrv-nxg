@@ -18,7 +18,7 @@ VERSION_TAG := $(shell git describe --abbrev=10 --dirty --always --tags)
 
 PYTHON ?= python3
 
-BIN   := build/linux/websrv-linux.elf
+BIN   := build/linux/websrv_nxg-linux.elf
 SRCS   := $(addprefix source/common/,main.c websrv.c asset.c fs.c mime.c mdns.c)
 SRCS   += $(addprefix source/common/,sys.c hbldr.c)
 SRCS   += source/linux/sys-linux.c

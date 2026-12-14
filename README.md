@@ -1,4 +1,4 @@
-# websrv
+# websrv-nxg
 
 This is a simple web server that can be executed on a PS4 or PS5 that has been
 jailbroken and is running an ELF loader. It can be used to launch homebrew via
@@ -17,7 +17,7 @@ payload as follows (substitute `ps4` for `ps5` where appropriate):
 ```console
 PS5_HOST=ps5
 PS5_PORT=9021
-nc -q0 "$PS5_HOST" "$PS5_PORT" < build/ps5/websrv-ps5.elf
+nc -q0 "$PS5_HOST" "$PS5_PORT" < build/ps5/websrv_nxg-ps5.elf
 ```
 
 On the PS4 and PS5, websrv adds a "Homebrew Loader" tile to the home screen the
@@ -70,12 +70,12 @@ make PLATFORM=ps5
 
 For the PS4, set `PS4_PAYLOAD_SDK=/opt/ps-payload-sdk/ps4` and use
 `make PLATFORM=ps4`. Build outputs are under `build/<platform>/`: PS4 produces
-`build/ps4/websrv-ps4.elf` and PS5 produces `build/ps5/websrv-ps5.elf`. Object
+`build/ps4/websrv_nxg-ps4.elf` and PS5 produces `build/ps5/websrv_nxg-ps5.elf`. Object
 files are under `build/<platform>/objects/`. Clean with
 `make PLATFORM=ps5 clean` and format the sources with
 `make PLATFORM=ps5 format`. One GitHub Actions workflow builds the PS5 target
 with the [payload SDK][sdk] and the pacbrew libraries, and uploads the
-`websrv-ps5` artifact.
+`websrv_nxg-ps5` artifact.
 
 The Makefile clones [elfldr][elfldr] and [lib-ptrace][ptrace] into `deps/` as
 needed and builds them for the selected console.
@@ -127,10 +127,10 @@ the MIT license. Unless otherwise explicitly specified inside individual files,
 the rest of the source code included with websrv is licensed under the GPLv3+.
 
 [sdk]: https://github.com/ps-payload-dev/sdk
-[elfldr]: https://github.com/ps-payload-dev/elfldr
+[elfldr]: https://github.com/ps-payload-dev/elfldr-nxg
 [ptrace]: https://github.com/ps-payload-dev/lib-ptrace
 [pacbrew]: https://github.com/ps5-payload-dev/pacbrew-repo
-[issues]: https://github.com/ps-payload-dev/websrv/issues/new
+[issues]: https://github.com/ps-payload-dev/websrv-nxg/issues/new
 [upstream]: https://github.com/ps5-payload-dev/websrv
 [xterm.js]: https://github.com/xtermjs/xterm.js
 [launcher]: https://github.com/ps5-payload-dev/websrv/raw/refs/heads/master/homebrew/IV9999-FAKE00000_00-HOMEBREWLOADER01.pkg
